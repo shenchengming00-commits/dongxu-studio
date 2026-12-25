@@ -1,0 +1,42 @@
+name: Deploy Dongxu Studio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify and unpack V45.1
+        run: |
+          cat dongxu.part-0[0-6] > release.tar.gz
+          echo '8c940518d6f231224699e6d5bfaa6a51582e11b24807a9c083ecfa0ec487eda6  release.tar.gz' | sha256sum --check -
+          mkdir _site
+          tar xzf release.tar.gz -C _site
+          test -s _site/index.html
+          test -s _site/graphs/index.json
+          test -s _site/vendor/webavatar/web_splats_bg.wasm
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy verified site to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
