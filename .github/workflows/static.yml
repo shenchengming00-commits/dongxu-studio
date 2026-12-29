@@ -2,7 +2,7 @@ name: Deploy Dongxu Studio
 on:
   push:
     branches: [main]
-    paths: ['v47.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
+    paths: ['v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
   workflow_dispatch:
     inputs:
       version:
@@ -53,9 +53,9 @@ jobs:
       - name: Check V47 patch and run nine offline tests
         if: inputs.version != 'v45' && inputs.version != 'v46'
         run: |
-          echo 'cde4622af2c1e76a93222408e4e8f19f7d3b3958dc40f5197feb5d8b0b245256  v47.tar.gz' | sha256sum --check -
+          echo '6e59f7414bb5963e2a3c1ff82dffd25f66a643a0462873807ced571c6d824dcf  v47.1.tar.gz' | sha256sum --check -
           cp -a dist/client dist/v46
-          tar xzf v47.tar.gz
+          tar xzf v47.1.tar.gz
           test "$(find tests -name '*.mjs' | wc -l)" -eq 9
           for t in tests/*.mjs; do node "$t"; done
       - name: Chrome browser regression with isolated local storage
