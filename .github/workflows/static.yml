@@ -2,11 +2,11 @@ name: Deploy Dongxu Studio
 on:
   push:
     branches: [main]
-    paths: ['v48.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
+    paths: ['v48.1.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Publish V48 or roll back to V47 / V46 / V45.1'
+        description: 'Publish V48.1 or roll back to V47 / V46 / V45.1'
         type: choice
         required: true
         default: v48
@@ -58,9 +58,9 @@ jobs:
           tar xzf v47.1.tar.gz
           test "$(find tests -name '*.mjs' | wc -l)" -eq 9
           if [ '${{ inputs.version }}' != 'v47' ]; then
-            echo '0d3bc5f5e4d74c866adac445e926f12b605a9a70737a6697ac79ca8c21fef2c5  v48.tar.gz' | sha256sum --check -
+            echo '7091bd4e9610cfeff83e3ec5c0e437c5101e64c69da813b820a563485d70de24  v48.1.tar.gz' | sha256sum --check -
             cp -a dist/client dist/v47
-            tar xzf v48.tar.gz
+            tar xzf v48.1.tar.gz
             test "$(find tests -name '*.mjs' | wc -l)" -eq 11
           fi
           for t in tests/*.mjs; do node "$t"; done
