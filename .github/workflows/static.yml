@@ -2,15 +2,15 @@ name: Deploy Dongxu Studio
 on:
   push:
     branches: [main]
-    paths: ['v50.tar.gz', 'v49.1.tar.gz', 'v48.1.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
+    paths: ['v51.tar.gz', 'v50.tar.gz', 'v49.1.tar.gz', 'v48.1.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Publish V50 or roll back to V49 / V48.1 / V47 / V46 / V45.1'
+        description: 'Publish V51 or roll back to V50 / V49 / V48.1 / V47 / V46 / V45.1'
         type: choice
         required: true
-        default: v50
-        options: [v50, v49, v48, v47, v46, v45]
+        default: v51
+        options: [v51, v50, v49, v48, v47, v46, v45]
 permissions:
   contents: read
   pages: write
@@ -50,7 +50,7 @@ jobs:
           if [ '${{ inputs.version }}' = 'v46' ]; then
             for t in tests/*.mjs; do node "$t"; done
           fi
-      - name: Verify V47, V48.1 through V50 patches and run offline checks
+      - name: Verify V47, V48.1 through V51 patches and run offline checks
         if: inputs.version != 'v45' && inputs.version != 'v46'
         run: |
           echo '6e59f7414bb5963e2a3c1ff82dffd25f66a643a0462873807ced571c6d824dcf  v47.1.tar.gz' | sha256sum --check -
@@ -69,11 +69,17 @@ jobs:
             tar xzf v49.1.tar.gz
             test "$(find tests -name '*.mjs' | wc -l)" -eq 13
           fi
-          if [ '${{ inputs.version }}' = 'v50' ] || [ -z '${{ inputs.version }}' ]; then
+          if [ '${{ inputs.version }}' = 'v50' ] || [ '${{ inputs.version }}' = 'v51' ] || [ -z '${{ inputs.version }}' ]; then
             echo 'c200782be8a1b82585cb7454c270a8b079f2eadc53ffaa7792b74682729eebf5  v50.tar.gz' | sha256sum --check -
             cp -a dist/client dist/v49
             tar xzf v50.tar.gz
             test "$(find tests -name '*.mjs' | wc -l)" -eq 16
+          fi
+          if [ '${{ inputs.version }}' = 'v51' ] || [ -z '${{ inputs.version }}' ]; then
+            echo 'a0ffdb8aa0e0a2a07efd70e558feb2c3c2fc3812d573e69853719dcce0d4b632  v51.tar.gz' | sha256sum --check -
+            cp -a dist/client dist/v50
+            tar xzf v51.tar.gz
+            test "$(find tests -name '*.mjs' | wc -l)" -eq 22
           fi
           for t in tests/*.mjs; do node "$t"; done
       - name: Chrome browser regression with isolated local storage
@@ -94,6 +100,7 @@ jobs:
           if [ -d dist/v47 ]; then mv dist/v47 dist/client/v47; fi
           if [ -d dist/v48 ]; then mv dist/v48 dist/client/v48; fi
           if [ -d dist/v49 ]; then mv dist/v49 dist/client/v49; fi
+          if [ -d dist/v50 ]; then mv dist/v50 dist/client/v50; fi
           mv dist/client _site
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -101,3 +108,75 @@ jobs:
       - name: Publish verified studio
         id: deployment
         uses: actions/deploy-pages@v4
+
+  recorded:
+    name: Public recordings in Chrome
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check and unpack V45.1 baseline
+        run: |
+          cat dongxu.part-0[0-6] > release.tar.gz
+          echo '8c940518d6f231224699e6d5bfaa6a51582e11b24807a9c083ecfa0ec487eda6  release.tar.gz' | sha256sum --check -
+          mkdir _site
+          tar xzf release.tar.gz -C _site
+          test -s _site/index.html
+      - uses: actions/setup-node@v5
+        if: inputs.version != 'v45'
+        with:
+          node-version: '24'
+      - name: Verify V46 and assemble prior releases
+        if: inputs.version != 'v45'
+        run: |
+          echo 'caed8bce312e289e539677944756c5b15a7d0efdc9d5f0fb51b9e268ffbcd1ae  v46.tar.gz' | sha256sum --check -
+          mkdir dist
+          cp -a _site dist/client
+          tar xzf v46.tar.gz
+          test "$(find tests -name '*.mjs' | wc -l)" -eq 8
+          if [ '${{ inputs.version }}' = 'v46' ]; then
+            for t in tests/*.mjs; do node "$t"; done
+          fi
+      - name: Verify V47, V48.1 through V51 patches for recorded tests
+        if: inputs.version != 'v45' && inputs.version != 'v46'
+        run: |
+          echo '6e59f7414bb5963e2a3c1ff82dffd25f66a643a0462873807ced571c6d824dcf  v47.1.tar.gz' | sha256sum --check -
+          cp -a dist/client dist/v46
+          tar xzf v47.1.tar.gz
+          test "$(find tests -name '*.mjs' | wc -l)" -eq 9
+          if [ '${{ inputs.version }}' != 'v47' ]; then
+            echo '7091bd4e9610cfeff83e3ec5c0e437c5101e64c69da813b820a563485d70de24  v48.1.tar.gz' | sha256sum --check -
+            cp -a dist/client dist/v47
+            tar xzf v48.1.tar.gz
+            test "$(find tests -name '*.mjs' | wc -l)" -eq 11
+          fi
+          if [ '${{ inputs.version }}' != 'v47' ] && [ '${{ inputs.version }}' != 'v48' ]; then
+            echo '060d22ef3d68f1408b1971d74690e3b15fbaf0433fccaec1fd5c14c85c34b24f  v49.1.tar.gz' | sha256sum --check -
+            cp -a dist/client dist/v48
+            tar xzf v49.1.tar.gz
+            test "$(find tests -name '*.mjs' | wc -l)" -eq 13
+          fi
+          if [ '${{ inputs.version }}' = 'v50' ] || [ '${{ inputs.version }}' = 'v51' ] || [ -z '${{ inputs.version }}' ]; then
+            echo 'c200782be8a1b82585cb7454c270a8b079f2eadc53ffaa7792b74682729eebf5  v50.tar.gz' | sha256sum --check -
+            cp -a dist/client dist/v49
+            tar xzf v50.tar.gz
+            test "$(find tests -name '*.mjs' | wc -l)" -eq 16
+          fi
+          if [ '${{ inputs.version }}' = 'v51' ] || [ -z '${{ inputs.version }}' ]; then
+            echo 'a0ffdb8aa0e0a2a07efd70e558feb2c3c2fc3812d573e69853719dcce0d4b632  v51.tar.gz' | sha256sum --check -
+            cp -a dist/client dist/v50
+            tar xzf v51.tar.gz
+            test "$(find tests -name '*.mjs' | wc -l)" -eq 22
+          fi
+      - name: Check public exercise videos without uploading data
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          python3 -m http.server 4717 --bind 127.0.0.1 > /tmp/dx-test.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          node tests/recorded-ci51.cjs
