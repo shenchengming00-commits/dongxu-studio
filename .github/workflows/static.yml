@@ -2,15 +2,15 @@ name: Deploy Dongxu Studio
 on:
   push:
     branches: [main]
-    paths: ['v48.1.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
+    paths: ['v49.tar.gz', 'v48.1.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Publish V48.1 or roll back to V47 / V46 / V45.1'
+        description: 'Publish V49 or roll back to V48.1 / V47 / V46 / V45.1'
         type: choice
         required: true
-        default: v48
-        options: [v48, v47, v46, v45]
+        default: v49
+        options: [v49, v48, v47, v46, v45]
 permissions:
   contents: read
   pages: write
@@ -50,7 +50,7 @@ jobs:
           if [ '${{ inputs.version }}' = 'v46' ]; then
             for t in tests/*.mjs; do node "$t"; done
           fi
-      - name: Verify V47 and V48 patches and run offline checks
+      - name: Verify V47, V48.1 and V49 patches and run offline checks
         if: inputs.version != 'v45' && inputs.version != 'v46'
         run: |
           echo '6e59f7414bb5963e2a3c1ff82dffd25f66a643a0462873807ced571c6d824dcf  v47.1.tar.gz' | sha256sum --check -
@@ -62,6 +62,12 @@ jobs:
             cp -a dist/client dist/v47
             tar xzf v48.1.tar.gz
             test "$(find tests -name '*.mjs' | wc -l)" -eq 11
+          fi
+          if [ '${{ inputs.version }}' != 'v47' ] && [ '${{ inputs.version }}' != 'v48' ]; then
+            echo '0913d03d3560a28d0332417158809a8f2b983428fa9771b77256ef20ad3fda3a  v49.tar.gz' | sha256sum --check -
+            cp -a dist/client dist/v48
+            tar xzf v49.tar.gz
+            test "$(find tests -name '*.mjs' | wc -l)" -eq 13
           fi
           for t in tests/*.mjs; do node "$t"; done
       - name: Chrome browser regression with isolated local storage
@@ -80,6 +86,7 @@ jobs:
           mv _site dist/client/v45
           if [ -d dist/v46 ]; then mv dist/v46 dist/client/v46; fi
           if [ -d dist/v47 ]; then mv dist/v47 dist/client/v47; fi
+          if [ -d dist/v48 ]; then mv dist/v48 dist/client/v48; fi
           mv dist/client _site
       - uses: actions/upload-pages-artifact@v4
         with:
