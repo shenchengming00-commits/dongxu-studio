@@ -2,15 +2,15 @@ name: Deploy Dongxu Studio
 on:
   push:
     branches: [main]
-    paths: ['v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
+    paths: ['v48.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Publish V47 or roll back to V46 / V45.1'
+        description: 'Publish V48 or roll back to V47 / V46 / V45.1'
         type: choice
         required: true
-        default: v47
-        options: [v47, v46, v45]
+        default: v48
+        options: [v48, v47, v46, v45]
 permissions:
   contents: read
   pages: write
@@ -50,17 +50,23 @@ jobs:
           if [ '${{ inputs.version }}' = 'v46' ]; then
             for t in tests/*.mjs; do node "$t"; done
           fi
-      - name: Check V47 patch and run nine offline tests
+      - name: Verify V47 and V48 patches and run offline checks
         if: inputs.version != 'v45' && inputs.version != 'v46'
         run: |
           echo '6e59f7414bb5963e2a3c1ff82dffd25f66a643a0462873807ced571c6d824dcf  v47.1.tar.gz' | sha256sum --check -
           cp -a dist/client dist/v46
           tar xzf v47.1.tar.gz
           test "$(find tests -name '*.mjs' | wc -l)" -eq 9
+          if [ '${{ inputs.version }}' != 'v47' ]; then
+            echo '0d3bc5f5e4d74c866adac445e926f12b605a9a70737a6697ac79ca8c21fef2c5  v48.tar.gz' | sha256sum --check -
+            cp -a dist/client dist/v47
+            tar xzf v48.tar.gz
+            test "$(find tests -name '*.mjs' | wc -l)" -eq 11
+          fi
           for t in tests/*.mjs; do node "$t"; done
       - name: Chrome browser regression with isolated local storage
         if: inputs.version != 'v45' && inputs.version != 'v46'
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           python3 -m http.server 4717 --bind 127.0.0.1 > /tmp/dx-http.log 2>&1 &
@@ -73,6 +79,7 @@ jobs:
         run: |
           mv _site dist/client/v45
           if [ -d dist/v46 ]; then mv dist/v46 dist/client/v46; fi
+          if [ -d dist/v47 ]; then mv dist/v47 dist/client/v47; fi
           mv dist/client _site
       - uses: actions/upload-pages-artifact@v4
         with:
