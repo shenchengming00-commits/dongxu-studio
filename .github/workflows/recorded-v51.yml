@@ -1,7 +1,7 @@
 name: V51 public clip comparisons
 on:
   push:
-    paths: ['.github/workflows/recorded-v51.yml']
+    paths: ['v51.tar.gz']
     branches: [main]
   workflow_dispatch:
 permissions:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        clip: [jumping_jacks, squat, tennis, walk_hd]
+        clip: [pushup_full, jumping_jacks, squat, tennis, walk_hd]
     runs-on: ubuntu-latest
     timeout-minutes: 46
     steps:
