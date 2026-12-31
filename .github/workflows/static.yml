@@ -2,9 +2,13 @@ name: Deploy Dongxu Studio
 on:
   push:
     branches: [main]
-    paths: ['v52.tar.gz', 'v51.tar.gz', 'v50.tar.gz', 'v49.1.tar.gz', 'v48.1.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
+    paths: ['v52.0.tar.gz', 'v51.tar.gz', 'v50.tar.gz', 'v49.1.tar.gz', 'v48.1.tar.gz', 'v47.1.tar.gz', 'v46.tar.gz', 'dongxu.part-*']
   workflow_dispatch:
     inputs:
+      recorded:
+        description: Verify public videos in Chrome (V52 only)
+        type: boolean
+        default: false
       version:
         description: 'Publish V52 or roll back to V51 / V50 / V49 / V48.1 / V47 / V46 / V45.1'
         type: choice
@@ -16,7 +20,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-studio
   cancel-in-progress: false
 jobs:
   deploy:
@@ -82,9 +86,9 @@ jobs:
             test "$(find tests -name '*.mjs' | wc -l)" -eq 22
           fi
           if [ '${{ inputs.version }}' = 'v52' ] || [ -z '${{ inputs.version }}' ]; then
-            echo '5f899a36311d8245a2eef6969662d2494598360024c8f1be0410edf7fee078a9  v52.tar.gz' | sha256sum --check -
+            echo '6112ccff60959f308dbabc18f0ead0efa1925a14a04e23457b55f4e5cc892532  v52.0.tar.gz' | sha256sum --check -
             cp -a dist/client dist/v51
-            tar xzf v52.tar.gz
+            tar xzf v52.0.tar.gz
             test "$(find tests -name '*.mjs' | wc -l)" -eq 25
           fi
           for t in tests/*.mjs; do node "$t"; done
@@ -108,6 +112,7 @@ jobs:
           if [ -d dist/v49 ]; then mv dist/v49 dist/client/v49; fi
           if [ -d dist/v50 ]; then mv dist/v50 dist/client/v50; fi
           if [ -d dist/v51 ]; then mv dist/v51 dist/client/v51; fi
+          if [ -d dist/client/v51 ]; then node tests/pages52.cjs; fi
           mv dist/client _site
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -118,7 +123,7 @@ jobs:
 
   recorded:
     name: Chrome • ${{ matrix.clip }}
-    if: github.event_name == 'push'
+    if: inputs.recorded && inputs.version == 'v52'
     strategy:
       fail-fast: false
       matrix:
@@ -185,9 +190,9 @@ jobs:
             test "$(find tests -name '*.mjs' | wc -l)" -eq 22
           fi
           if [ '${{ inputs.version }}' = 'v52' ] || [ -z '${{ inputs.version }}' ]; then
-            echo '5f899a36311d8245a2eef6969662d2494598360024c8f1be0410edf7fee078a9  v52.tar.gz' | sha256sum --check -
+            echo '6112ccff60959f308dbabc18f0ead0efa1925a14a04e23457b55f4e5cc892532  v52.0.tar.gz' | sha256sum --check -
             cp -a dist/client dist/v51
-            tar xzf v52.tar.gz
+            tar xzf v52.0.tar.gz
             test "$(find tests -name '*.mjs' | wc -l)" -eq 25
           fi
       - name: Check public exercise videos without uploading data
